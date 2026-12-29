@@ -88,4 +88,5 @@ nonisolated enum DeepLink {
     static let scheme = "fitnessworkouts"
     static let weeklyDetail = URL(string: "fitnessworkouts://week")!
     static let trend = URL(string: "fitnessworkouts://trend")!
+    static let readiness = URL(string: "fitnessworkouts://readiness")!
 }

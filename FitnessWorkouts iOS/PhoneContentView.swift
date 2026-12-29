@@ -15,6 +15,18 @@ struct PhoneContentView: View {
         NavigationStack {
             List {
                 Section {
+                    if let readiness = model.readiness {
+                        NavigationLink {
+                            PhoneReadinessDetailView(readiness: readiness)
+                        } label: {
+                            ReadinessCard(readiness: readiness)
+                        }
+                    } else {
+                        ReadinessCard(readiness: nil)
+                    }
+                }
+
+                Section {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Fmt.weekRange(start: snapshot.weekStart, end: snapshot.weekEnd))
                             .font(.subheadline)
@@ -37,21 +49,25 @@ struct PhoneContentView: View {
                         Text("No runs yet this week").foregroundStyle(.secondary)
                     } else {
                         ForEach(snapshot.runs) { run in
-                            PhoneRunRow(run: run)
+                            NavigationLink(value: PhoneRoute.workout(run.id)) {
+                                PhoneRunRow(run: run)
+                            }
                         }
                     }
                 }
 
                 Section("Last \(snapshot.weeks.count) Weeks") {
                     ForEach(snapshot.weeks.reversed()) { week in
-                        HStack {
-                            Text("Week of \(week.weekStart.formatted(.dateTime.month(.abbreviated).day()))")
-                            Spacer()
-                            Text("\(week.runCount) run\(week.runCount == 1 ? "" : "s")")
-                                .foregroundStyle(.secondary)
-                            Text("\(Fmt.miles(week.miles)) mi")
-                                .monospacedDigit()
-                                .frame(minWidth: 64, alignment: .trailing)
+                        NavigationLink(value: PhoneRoute.week(week.weekStart)) {
+                            HStack {
+                                Text("Week of \(week.weekStart.formatted(.dateTime.month(.abbreviated).day()))")
+                                Spacer()
+                                Text("\(week.runCount) run\(week.runCount == 1 ? "" : "s")")
+                                    .foregroundStyle(.secondary)
+                                Text("\(Fmt.miles(week.miles)) mi")
+                                    .monospacedDigit()
+                                    .frame(minWidth: 64, alignment: .trailing)
+                            }
                         }
                     }
                 }
@@ -89,7 +105,16 @@ struct PhoneContentView: View {
                     }
                 }
             }
-            .navigationTitle("Weekly Miles")
+            .navigationTitle("FitnessWorkouts")
+            .navigationDestination(for: PhoneRoute.self) { route in
+                switch route {
+                case .week(let start): PhoneWeekDetailView(weekStart: start)
+                case .workout(let id): WorkoutDetailLoader(workoutID: id)
+                }
+            }
+            .navigationDestination(for: CalendarWorkout.self) { workout in
+                WorkoutDetailView(workout: workout)
+            }
             .refreshable { await model.refresh() }
         }
         .task {

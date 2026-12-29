@@ -20,8 +20,15 @@ struct FitnessWorkoutsPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PhoneContentView()
-                .environment(model)
+            TabView {
+                Tab("Summary", systemImage: "figure.run") {
+                    PhoneContentView()
+                        .environment(model)
+                }
+                Tab("Calendar", systemImage: "calendar") {
+                    WorkoutCalendarView()
+                }
+            }
         }
     }
 }

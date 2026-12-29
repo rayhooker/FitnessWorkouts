@@ -13,6 +13,7 @@ enum Route: Hashable {
     case run(RunSummary)
     case goal
     case syncStatus
+    case readiness
 }
 
 @main
@@ -33,6 +34,7 @@ struct FitnessWorkouts_Watch_AppApp: App {
                     switch url {
                     case DeepLink.weeklyDetail: path = [.weekDetail]
                     case DeepLink.trend: path = [.trend]
+                    case DeepLink.readiness: path = [.readiness]
                     default: path = []
                     }
                 }

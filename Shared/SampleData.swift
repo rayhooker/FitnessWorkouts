@@ -40,4 +40,18 @@ nonisolated enum SampleData {
     static func snapshot(now: Date = .now, goal: Double = MileageStore.defaultGoalMiles) -> MileageSnapshot {
         MileageCalculator.snapshot(from: runs(now: now), goal: goal, now: now)
     }
+
+    /// 40 nights of plausible recovery data for previews and the Simulator.
+    static func readiness(now: Date = .now, calendar: Calendar = .current) -> ReadinessResult {
+        let today = calendar.startOfDay(for: now)
+        let nights: [NightlyRecovery] = (0..<40).compactMap { back in
+            guard let night = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let wave = sin(Double(back) * 0.9)
+            return NightlyRecovery(night: night,
+                                   lnHRV: log(46) + 0.12 * wave + (back < 7 ? 0.04 : 0),
+                                   hrvSampleCount: 4,
+                                   restingHeartRate: 52 + 1.5 * cos(Double(back) * 0.7))
+        }
+        return ReadinessCalculator.compute(nights: nights, now: now, calendar: calendar)
+    }
 }

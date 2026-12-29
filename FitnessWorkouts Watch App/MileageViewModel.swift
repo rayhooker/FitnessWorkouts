@@ -21,6 +21,8 @@ final class MileageViewModel {
     private(set) var state: LoadState = .idle
     private(set) var lastUpdated: Date?
     private(set) var lastPhoneSync: Date?
+    /// Calculated on the iPhone (which has the 60-day HRV history) and sent with the runs.
+    private(set) var readiness: ReadinessResult?
 
     var weeklyGoalMiles: Double {
         didSet {
@@ -48,6 +50,7 @@ final class MileageViewModel {
         self.localRuns = MileageStore.loadRuns()
         self.lastUpdated = MileageStore.lastFetchDate
         self.lastPhoneSync = MileageStore.lastPhoneSyncDate
+        self.readiness = MileageStore.loadReadiness()
         self.isPreview = false
         self.snapshot = MileageStore.cachedSnapshot()
     }
@@ -57,6 +60,7 @@ final class MileageViewModel {
         self.weeklyGoalMiles = goal
         self.localRuns = previewRuns
         self.state = .loaded
+        self.readiness = SampleData.readiness()
         self.isPreview = true
         self.snapshot = MileageCalculator.snapshot(from: previewRuns, goal: goal)
     }
@@ -115,6 +119,7 @@ final class MileageViewModel {
             return
         }
         lastPhoneSync = MileageStore.lastPhoneSyncDate
+        readiness = MileageStore.loadReadiness()
         let runs = MileageCalculator.merge(MileageStore.loadPhoneRuns(), localRuns)
         snapshot = MileageCalculator.snapshot(from: runs, goal: weeklyGoalMiles)
     }

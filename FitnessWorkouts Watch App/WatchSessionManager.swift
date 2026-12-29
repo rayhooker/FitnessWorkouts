@@ -77,6 +77,9 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
 
     @discardableResult
     nonisolated static func store(_ dictionary: [String: Any]) -> Bool {
+        if let readiness = RunPayload.decodeReadiness(dictionary) {
+            MileageStore.saveReadiness(readiness)
+        }
         guard let payload = RunPayload.decode(dictionary) else { return false }
         MileageStore.savePhoneRuns(payload.runs, sentAt: payload.sentAt)
         WidgetCenter.shared.reloadAllTimelines()

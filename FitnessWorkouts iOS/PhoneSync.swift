@@ -17,8 +17,23 @@ enum PhoneSync {
         let service = RunningDataService()
         let runs = try await service.fetchRuns(from: MileageCalculator.windowStart())
         MileageStore.saveRuns(runs)
+        await refreshReadiness()
         PhoneSessionManager.shared.push(runs)
         return runs
+    }
+
+    /// Recalculates the readiness score from overnight HRV and resting heart rate.
+    /// A failure (for example, Health is locked while the phone is locked) keeps the last result.
+    @discardableResult
+    static func refreshReadiness() async -> ReadinessResult? {
+        do {
+            let nights = try await RecoveryDataService().fetchNights()
+            let result = ReadinessCalculator.compute(nights: nights)
+            MileageStore.saveReadiness(result)
+            return result
+        } catch {
+            return MileageStore.loadReadiness()
+        }
     }
 }
 
@@ -81,7 +96,7 @@ final class PhoneSessionManager: NSObject, WCSessionDelegate {
         }
         pendingRuns = nil
 
-        let payload = RunPayload.encode(runs)
+        let payload = RunPayload.encode(runs, readiness: MileageStore.loadReadiness())
         let time = Date.now.formatted(date: .omitted, time: .shortened)
         do {
             try session.updateApplicationContext(payload)
@@ -140,7 +155,7 @@ final class PhoneSessionManager: NSObject, WCSessionDelegate {
         }
         Task { @MainActor in
             let runs = (try? await PhoneSync.fetchAndPush()) ?? MileageStore.loadRuns()
-            replyHandler(RunPayload.encode(runs))
+            replyHandler(RunPayload.encode(runs, readiness: MileageStore.loadReadiness()))
         }
     }
 }
@@ -170,6 +185,23 @@ enum HealthBackgroundSync {
         }
         store.execute(query)
         store.enableBackgroundDelivery(for: workoutType, frequency: .immediate) { _, _ in }
+
+        // Readiness: recalculate when new sleep or overnight HRV data is saved (usually after
+        // you wake up and the watch syncs), so the watch widget has this morning's score.
+        for type in [RecoveryDataService.sleepType as HKSampleType, RecoveryDataService.hrvType] {
+            let recoveryQuery = HKObserverQuery(sampleType: type, predicate: nil) { _, completionHandler, error in
+                guard error == nil else {
+                    completionHandler()
+                    return
+                }
+                Task { @MainActor in
+                    _ = try? await PhoneSync.fetchAndPush()
+                    completionHandler()
+                }
+            }
+            store.execute(recoveryQuery)
+            store.enableBackgroundDelivery(for: type, frequency: .hourly) { _, _ in }
+        }
     }
 }
 

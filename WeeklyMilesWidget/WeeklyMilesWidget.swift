@@ -172,6 +172,7 @@ struct WeeklyMilesWidget: Widget {
 struct WeeklyMilesWidgetBundle: WidgetBundle {
     var body: some Widget {
         WeeklyMilesWidget()
+        ReadinessWidget()
     }
 }
 

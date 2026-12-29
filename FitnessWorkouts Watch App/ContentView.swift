@@ -24,6 +24,12 @@ struct ContentView: View {
                 }
 
                 Section {
+                    NavigationLink(value: Route.readiness) {
+                        ReadinessRow(readiness: model.readiness)
+                    }
+                }
+
+                Section {
                     NavigationLink(value: Route.trend) {
                         Label("Last \(model.snapshot.weeks.count) Weeks", systemImage: "chart.bar.xaxis")
                     }
@@ -63,6 +69,7 @@ struct ContentView: View {
                 case .run(let run): RunDetailView(run: run)
                 case .goal: GoalSettingsView()
                 case .syncStatus: SyncStatusView()
+                case .readiness: ReadinessDetailView()
                 }
             }
         }

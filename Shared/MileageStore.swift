@@ -16,6 +16,7 @@ nonisolated enum MileageStore {
     private static let phoneRunsKey = "phoneRuns.v1"
     private static let phoneSentAtKey = "phoneRunsSentAt.v1"
     private static let goalKey = "weeklyGoalMiles"
+    private static let readinessKey = "readiness.v1"
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: appGroupID) ?? .standard
@@ -56,6 +57,19 @@ nonisolated enum MileageStore {
     }
 
     static func loadPhoneRuns() -> [RunSummary] { load(key: phoneRunsKey) }
+
+    // MARK: Readiness (calculated on the iPhone, sent to the watch)
+
+    static func saveReadiness(_ readiness: ReadinessResult) {
+        if let existing = loadReadiness(), existing.computedAt > readiness.computedAt { return }
+        guard let data = try? JSONEncoder().encode(readiness) else { return }
+        defaults.set(data, forKey: readinessKey)
+    }
+
+    static func loadReadiness() -> ReadinessResult? {
+        guard let data = defaults.data(forKey: readinessKey) else { return nil }
+        return try? JSONDecoder().decode(ReadinessResult.self, from: data)
+    }
 
     // MARK: Combined
 
